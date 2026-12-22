@@ -1,0 +1,37 @@
+services:
+  api:
+    build: .
+    container_name: secure-rest-api
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DATABASE_URL: jdbc:postgresql://db:5432/secureapi
+      DATABASE_USER: secureapi
+      DATABASE_PASSWORD: change-me-in-production
+      # CHANGE THIS before exposing the API anywhere:
+      APP_API_KEY: ${APP_API_KEY:-dev-secret-key-change-me}
+      RATE_LIMIT_CAPACITY: 60
+      RATE_LIMIT_REFILL_PER_MINUTE: 60
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    container_name: secure-rest-api-db
+    environment:
+      POSTGRES_DB: secureapi
+      POSTGRES_USER: secureapi
+      POSTGRES_PASSWORD: change-me-in-production
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U secureapi -d secureapi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
